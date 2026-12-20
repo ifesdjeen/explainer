@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<!--
+  Page template. Copy whole file, then replace the content between <article> and </article>.
+  Keep <style>, the .pe-ui block and <script> byte-for-byte; they carry the layout,
+  the togglable TOC and the highlight/comment layer.
+  Replace every {{placeholder}}. Delete these comments from the output.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explanation: {{title}}</title>
+<style>
+/* ---------- Tokens ---------- */
+:root {
+  --bg: #eeebdf; --fg: #111; --muted: #6b6a5e; --rule: #d9d7c5;
+  --code-bg: #f4f3e4;
+  --def: #eaf3f6;     --def-b: #6aa2b8;
+  --insight: #fbf4cf; --insight-b: #c9a227;
+  --edge: #f8e6e2;    --edge-b: #c46a5a;
+  --warn: #fbebd9;    --warn-b: #d98a3d;
+  --added: #e1f0d9;   --removed: #f6dcd7;
+  --before: #efeaf6;  --after: #e4f1df;
+  --user-hl: #ffe98a; --user-hl-b: #b08900;
+  --link: #333; --link-hover: #8a2b0b; --bad: #a8322a; --good: #2f7d32; --note-n: #7a5f00;
+  --ui-fg: #111; --ui-strong: #111; --ui-border: #999; --input-border: #bbb;
+  --bar-bg: #111; --bar-fg: #fff; --bar-hover: #444; --pop-bg: #fff; --pop-border: #888;
+  --shadow: rgba(0,0,0,.12); --shadow-strong: rgba(0,0,0,.3); --line: rgba(0, 0, 0, .04);
+  --serif: et-book, Palatino, "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
+  --sans: "Gill Sans", "Gill Sans MT", Calibri, system-ui, sans-serif;
+  --mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+/* Night mode: near-black warm paper, the light theme's cream inverted. Screen only, so printing stays light. */
+@media screen {
+  html.night {
+    --bg: #141310; --fg: #cfc9b8; --muted: #8a8574; --rule: #34312a; --code-bg: #1d1b17;
+    --def: rgba(106,162,184,.14);  --def-b: #6aa2b8;
+    --insight: rgba(201,162,39,.14); --insight-b: #c9a227;
+    --edge: rgba(196,106,90,.15);  --edge-b: #c46a5a;
+    --warn: rgba(217,138,61,.14);  --warn-b: #d98a3d;
+    --added: rgba(110,160,90,.2);  --removed: rgba(196,106,90,.2);
+    --before: rgba(140,120,180,.15); --after: rgba(110,160,90,.13);
+    --user-hl: rgba(201,162,39,.38); --user-hl-b: #c9a227;
+    --link: #cfc9b8; --link-hover: #d98a3d; --bad: #d9705f; --good: #7fb069; --note-n: #c9a227;
+    --ui-fg: #cfc9b8; --ui-strong: #e8e3d4; --ui-border: #5a564b; --input-border: #5a564b;
+    --bar-bg: #e8e3d4; --bar-fg: #141310; --bar-hover: #c9c3b1; --pop-bg: #1d1b17; --pop-border: #5a564b;
+    --shadow: rgba(0,0,0,.5); --shadow-strong: rgba(0,0,0,.6); --line: rgba(255,250,235,.045);
+  }
+  html.night h1, html.night h2, html.night h3, html.night strong { color: #e8e3d4; }
+}
+
+/* ---------- Tufte base ---------- */
+html { font-size: 15px; }
+body { width: 87.5%; max-width: 1400px; margin: 0 auto; padding-left: 12.5%;
+       background: var(--bg); color: var(--fg); font-family: var(--serif);
+       counter-reset: sidenote-counter; }
+article { position: relative; padding: 3rem 0 6rem; }
+section { padding: 1rem 0; }
+
+h1.title { font-weight: 400; font-size: 3.2rem; line-height: 1; margin: 2rem 0 .75rem; max-width: 90%; }
+.subtitle { font-style: italic; font-size: 1.6rem; line-height: 1.2; margin: 0 0 .5rem; width: auto; max-width: 90%; }
+.byline { font-size: 1.15rem; color: var(--muted); margin: 0 0 2rem; width: auto; }
+h2 { font-weight: 400; font-style: italic; font-size: 2.2rem; line-height: 1; margin: 3rem 0 0; scroll-margin-top: 1rem; }
+h3 { font-weight: 400; font-style: italic; font-size: 1.7rem; line-height: 1; margin: 2rem 0 0; scroll-margin-top: 1rem; }
+
+p, ol, ul { font-size: 1.4rem; }
+p { line-height: 2rem; margin: 1.4rem 0; }
+p, footer, hr { width: 55%; }
+hr { margin-left: 0; border: 0; border-top: 1px solid var(--rule); }
+ol, ul { width: 45%; padding-left: 5%; padding-right: 5%; }
+li { padding: .5rem 0; }
+li p { width: auto; margin: 0; }
+strong { font-weight: 700; }
+span.newthought { font-variant: small-caps; font-size: 1.2em; }
+
+/* Links: underline that clears descenders */
+a:link, a:visited { color: inherit; text-decoration: none;
+  background: linear-gradient(var(--link), var(--link)) 0 93% / 1px 1px repeat-x; }
+a:hover { background-image: linear-gradient(var(--link-hover), var(--link-hover)); }
+
+/* ---------- Margin material ---------- */
+.sidenote, .marginnote { float: right; clear: right; margin-right: -60%; width: 50%;
+  margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; line-height: 1.3; position: relative; }
+.sidenote code, .marginnote code { font-size: 1rem; }
+input.margin-toggle { display: none; }
+label.margin-toggle:not(.sidenote-number) { display: none; }
+.sidenote-number { counter-increment: sidenote-counter; }
+label.sidenote-number::after { content: counter(sidenote-counter); font-size: 1rem; position: relative; top: -.5rem; left: .1rem; }
+.sidenote::before { content: counter(sidenote-counter) " "; font-size: 1rem; position: relative; top: -.5rem; }
+
+/* ---------- Code ---------- */
+code { font-family: var(--mono); font-size: 1.05rem; line-height: 1.6; }
+h2 code, h3 code { font-size: .8em; }
+pre { width: 55%; box-sizing: border-box; overflow-x: auto; background: var(--code-bg);
+      border-left: 3px solid var(--rule); padding: .8rem 1rem; margin: 1.5rem 0;
+      font-family: var(--mono); font-size: 1rem; line-height: 1.5; white-space: pre; }
+pre.wide { width: 90%; clear: both; }
+pre code { font-size: inherit; line-height: inherit; }
+/* inline-block, not block: line spans are separated by real newlines.
+   A block span plus the newline renders an empty line after every row. */
+pre .add, pre .del, pre .ctx, pre .hl { display: inline-block; width: 100%; box-sizing: border-box; vertical-align: top; }
+pre .add { background: var(--added); }
+pre .del { background: var(--removed); }
+pre .ctx { color: var(--muted); }
+pre .hl  { background: var(--insight); }
+.pre-wrap { white-space: pre-wrap; }
+
+/* ---------- Callouts ---------- */
+.callout { width: 55%; box-sizing: border-box; border-left: 3px solid; padding: .35rem 1rem .35rem 1.1rem;
+           margin: 1.8rem 0; font-size: 1.2rem; line-height: 1.55; }
+.callout p { width: auto; font-size: inherit; line-height: inherit; margin: .5rem 0; }
+.callout > .label { display: block; font-family: var(--sans); font-variant: small-caps; font-weight: 700;
+                    font-size: 1.1rem; letter-spacing: .06em; margin-top: .25rem; }
+.def     { background: var(--def);     border-color: var(--def-b); }
+.insight { background: var(--insight); border-color: var(--insight-b); }
+.edge    { background: var(--edge);    border-color: var(--edge-b); }
+.warn    { background: var(--warn);    border-color: var(--warn-b); }
+
+/* ---------- Diagram primitives ---------- */
+figure { margin: 0; }
+figure.diagram { max-width: 90%; margin: 2rem 0; padding: 1rem 0; overflow-x: auto;
+                 border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+figcaption, p.caption { font-size: 1.1rem; line-height: 1.4; color: var(--muted); margin: .7rem 0 0; width: 61%; min-width: 18rem; }
+.box { display: inline-block; border: 1.5px solid var(--fg); border-radius: 4px; padding: .4rem .7rem; background: var(--bg);
+       font-family: var(--mono); font-size: .85rem; text-align: left; vertical-align: middle; }
+.box .name { display: block; font-weight: 700; font-family: var(--serif); font-style: italic; font-size: 1rem; margin-bottom: .2rem; }
+.box.dim  { border-style: dashed; color: var(--muted); }
+.box.bad  { border-color: var(--bad); background: var(--removed); }
+.box.good { border-color: var(--good); background: var(--added); }
+.arrow { display: inline-flex; flex-direction: column; align-items: center; margin: 0 .4rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); vertical-align: middle; }
+.arrow::after { content: "⟶"; font-size: 1.4rem; color: var(--fg); line-height: 1; }
+.arrow.down::after { content: "⟱"; }
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .25rem; }
+
+/* ---------- Tables ---------- */
+table { width: 55%; border-collapse: collapse; border-top: 2px solid var(--fg); border-bottom: 2px solid var(--fg);
+        font-size: 1.1rem; margin: 1.5rem 0; }
+table.wide { width: 90%; }
+th { border-bottom: 1px solid var(--fg); text-align: left; font-weight: 700; }
+th, td { padding: .4rem .8rem .4rem 0; vertical-align: top; }
+td.mono, th.mono { font-family: var(--mono); font-size: 1rem; }
+
+/* ---------- Quiz ---------- */
+.quiz-q { width: 55%; margin: 2.2rem 0; }
+.quiz-q .stem { font-size: 1.35rem; line-height: 1.5; margin-bottom: .6rem; }
+.quiz-q button { color: inherit; display: block; width: 100%; text-align: left; margin: .35rem 0; padding: .5rem .8rem;
+                 border: 1px solid var(--rule); border-radius: 3px; background: transparent;
+                 font: inherit; font-size: 1.15rem; line-height: 1.4; cursor: pointer; }
+.quiz-q button:hover { border-color: var(--fg); }
+.quiz-q button.correct { background: var(--added); border-color: var(--good); }
+.quiz-q button.incorrect { background: var(--removed); border-color: var(--bad); }
+.quiz-q button:disabled { cursor: default; color: inherit; }
+.quiz-q .feedback { display: none; margin-top: .7rem; padding: .6rem .8rem; background: var(--code-bg); font-size: 1.1rem; line-height: 1.45; }
+.quiz-q .feedback.show { display: block; }
+
+/* ---------- Annotation layer: highlights + comments ---------- */
+mark.pe-mark { background: var(--user-hl); color: inherit; padding: 0; cursor: pointer; border-radius: 2px; }
+mark.pe-mark.has-note { border-bottom: 2px dotted var(--user-hl-b); }
+mark.pe-mark[data-n]::after { content: attr(data-n); font: 700 .65em var(--sans); vertical-align: super; margin-left: 1px; color: var(--note-n); }
+mark.pe-flash { outline: 3px solid var(--insight-b); transition: outline-color 1.2s; }
+
+.pe-ui { font-family: var(--sans); font-size: 14px; line-height: 1.35; color: var(--ui-fg); }
+.pe-ui button { font: inherit; color: inherit; cursor: pointer; }
+#pe-toggle { position: fixed; z-index: 46; top: .6rem; left: .6rem; padding: .35rem .7rem; background: var(--bg);
+             border: 1px solid var(--ui-border); border-radius: 4px; }
+#pe-toggle:hover, #pe-night:hover { border-color: var(--ui-strong); }
+#pe-night { position: fixed; z-index: 46; top: .6rem; right: .6rem; padding: .35rem .7rem; background: var(--bg);
+            border: 1px solid var(--ui-border); border-radius: 4px; }
+
+#pe-panel { position: fixed; z-index: 45; top: 0; bottom: 0; left: 0; width: min(21rem, 88vw); background: var(--bg);
+            border-right: 1px solid var(--rule); box-shadow: 2px 0 14px var(--shadow);
+            transform: translateX(-102%); transition: transform .18s ease; display: flex; flex-direction: column; }
+#pe-panel.open { transform: none; }
+.pe-tabs { display: flex; gap: .25rem; padding: .6rem .6rem 0 3.9rem; border-bottom: 1px solid var(--rule); }
+.pe-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .45rem .6rem; }
+.pe-tabs button.on { border-bottom-color: var(--ui-strong); font-weight: 700; }
+.pe-tab { display: none; flex: 1; overflow-y: auto; padding: .8rem 1rem 2rem; }
+.pe-tab.on { display: block; }
+#pe-toc a { display: block; padding: .25rem 0 .25rem .5rem; border-left: 3px solid transparent; background: none; }
+#pe-toc a.h3 { padding-left: 1.5rem; color: var(--muted); }
+#pe-toc a:hover { background: var(--code-bg); }
+#pe-toc a.cur { border-left-color: var(--ui-strong); font-weight: 700; }
+
+.pe-item { padding: .6rem 0; border-bottom: 1px solid var(--rule); cursor: pointer; position: relative; }
+.pe-item q { display: block; font-family: var(--serif); font-style: italic; padding-right: 1.4rem; }
+.pe-item .c { display: block; margin-top: .3rem; white-space: pre-wrap; }
+.pe-item .x { position: absolute; top: .45rem; right: 0; border: 0; background: none; color: var(--muted); font-size: 18px; }
+.pe-item.lost q { color: var(--muted); text-decoration: line-through; }
+.pe-item.lost::after { content: "text changed — detached"; font-size: 12px; color: var(--bad); }
+.pe-empty { color: var(--muted); }
+.pe-actions { display: flex; gap: .5rem; margin-top: 1rem; }
+.pe-actions button, #pe-pop button { padding: .3rem .7rem; background: var(--bg); border: 1px solid var(--ui-border); border-radius: 3px; }
+.pe-actions button:hover, #pe-pop button:hover { border-color: var(--ui-strong); }
+
+#pe-bar { position: fixed; z-index: 50; display: none; background: var(--bar-bg); border-radius: 5px; padding: 3px; gap: 2px;
+          box-shadow: 0 2px 8px var(--shadow-strong); }
+#pe-bar button { background: none; border: 0; color: var(--bar-fg); padding: .3rem .65rem; border-radius: 3px; }
+#pe-bar button:hover { background: var(--bar-hover); }
+
+#pe-pop { position: fixed; z-index: 60; display: none; width: min(23rem, 92vw); background: var(--pop-bg); border: 1px solid var(--pop-border);
+          border-radius: 6px; box-shadow: 0 4px 18px var(--shadow-strong); padding: .7rem; }
+#pe-pop blockquote { margin: 0 0 .5rem; padding-left: .6rem; border-left: 3px solid var(--user-hl); font-family: var(--serif);
+                     font-style: italic; font-size: 13px; max-height: 4.5em; overflow: hidden; }
+#pe-pop textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .4rem; border: 1px solid var(--input-border); border-radius: 3px; resize: vertical;
+               background: var(--bg); color: var(--fg); }
+#pe-pop .pe-row { display: flex; gap: .4rem; margin-top: .5rem; }
+#pe-pop #pe-del { margin-left: auto; color: var(--bad); }
+
+/* ---------- Paper-style pseudocode (algorithmic) ---------- */
+pre.algo { font-family: var(--serif); font-size: 1.15rem; line-height: 1.6; background: transparent; border-left: 0;
+           border-top: 2px solid var(--fg); border-bottom: 2px solid var(--fg); padding: .3rem 0 .45rem; counter-reset: algoline; white-space: pre; }
+pre.algo .hdr { display: inline-block; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--fg); padding: 0 0 .2rem; margin-bottom: .15rem; }
+pre.algo .l { display: inline-block; width: 100%; box-sizing: border-box; padding-left: 2.4em; position: relative; vertical-align: top; }
+pre.algo .l::before { counter-increment: algoline; content: counter(algoline) ":"; position: absolute; left: 0; width: 1.8em;
+                      text-align: right; font-size: .85em; color: var(--muted); }
+pre.algo .c { float: right; max-width: 40%; white-space: normal; text-align: left; line-height: 1.35;
+              font-style: italic; font-size: .75rem; color: var(--muted); padding-left: 1.5em; }
+pre.algo .c::before { content: "\25B7  "; font-style: normal; }
+pre.algo .sc { font-variant: small-caps; }
+pre.algo .l.hl { background: var(--insight); }
+/* One .in per indent level. Stacked rows join into a guide from the block's first line to its last. */
+pre.algo .in { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: top;
+               background: linear-gradient(var(--muted), var(--muted)) .3em 0 / 1px 100% no-repeat; opacity: .55; }
+
+/* ---------- Reading line: faint full-width band on the text line under the pointer; a click toggles its highlight ---------- */
+#pe-line { position: fixed; left: 0; right: 0; top: 0; height: 0; z-index: 40; pointer-events: none;
+           background: var(--line); display: none; }
+@media (any-hover: none) { #pe-line { display: none !important; } }
+
+/* ---------- Revision gutter: hidden until the reader presses r; then a hairline far left of each block, labelled with its revision ---------- */
+.pe-rev { position: absolute; left: -6.5rem; width: 3rem; box-sizing: border-box; pointer-events: none; display: none;
+          border-right: 1px solid var(--muted); font: .7rem/1.2 var(--sans); color: var(--muted);
+          text-align: right; padding-right: .4rem; }
+html.pe-revs .pe-rev { display: block; }
+#pe-revs { position: fixed; z-index: 46; top: .6rem; right: 6.6rem; padding: .35rem .7rem; background: var(--bg);
+           border: 1px solid var(--ui-border); border-radius: 4px; }
+#pe-revs:hover { border-color: var(--ui-strong); }
+@media (max-width: 760px) { .pe-rev, #pe-revs { display: none !important; } }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 760px) {
+  body { width: 90%; padding-left: 5%; }
+  h1.title { font-size: 2.4rem; }
+  p, footer, ol, ul, table, hr, pre, .callout, .quiz-q, figcaption, p.caption { width: 90%; }
+  table.wide, pre.wide { width: 100%; }
+  figure.diagram { max-width: 100%; }
+  figcaption, p.caption { min-width: 0; }
+  label.margin-toggle:not(.sidenote-number) { display: inline; }
+  label { cursor: pointer; }
+  .sidenote, .marginnote { display: none; }
+  .margin-toggle:checked + .sidenote, .margin-toggle:checked + .marginnote {
+    display: block; float: left; clear: both; width: 95%; margin: 1rem 2.5%; position: relative; left: 1rem; }
+}
+@media print {
+  .pe-ui, #pe-line, .pe-rev { display: none !important; }
+  mark.pe-mark { background: none; border: 0; }
+  body { background: #fff; }
+}
+</style>
+<script>try { if (localStorage.getItem('pe-theme') === 'night') document.documentElement.classList.add('night'); } catch (e) {}</script>
+</head>
+<body>
+<article>
+
+<h1 class="title">{{title}}</h1>
+<p class="subtitle">{{one-line thesis}}</p>
+<p class="byline">{{repo}} · {{ref or PR}} · {{date}}</p>
+
+<!--
+  One <section id="..."> per section, with an <h2> (or <h3> for subsections).
+  The TOC is built from these headings at load time; no manual TOC.
+  Each id must be unique and stable: annotations do not depend on ids, but links do.
+
+  Margin material (inside <p> only):
+    sidenote:   <label for="sn-1" class="margin-toggle sidenote-number"></label><input type="checkbox" id="sn-1" class="margin-toggle"><span class="sidenote">Text.</span>
+    marginnote: <label for="mn-1" class="margin-toggle">&#8853;</label><input type="checkbox" id="mn-1" class="margin-toggle"><span class="marginnote">Text.</span>
+  Opening phrase of a section: <span class="newthought">Opening words</span> rest of sentence.
+  Anything that must not be highlighted or commented (quiz) carries class "noannot".
+-->
+
+<section id="summary">
+<h2>Summary</h2>
+<p><span class="newthought">The patch moves one check</span> to before the write.<label for="sn-1" class="margin-toggle sidenote-number"></label><input type="checkbox" id="sn-1" class="margin-toggle"><span class="sidenote">The check already existed; only its position changes.</span> A crash between the two steps now leaves a dangling index entry, not an unreachable key.</p>
+
+<div class="callout insight"><span class="label">Insight</span>
+  <p>The fix enforces the invariant instead of observing it.</p>
+</div>
+</section>
+
+<section id="code">
+<h2>Code walkthrough</h2>
+<pre class="wide"><code><span class="ctx">  public void apply(PartitionUpdate update, CassandraWriteContext context, boolean updateIndexes) {</span>
+<span class="del">-     mt.put(update, opGroup);</span>
+<span class="del">-     if (updateIndexes) indexManager.index(update, opGroup);</span>
+<span class="add">+     if (updateIndexes) indexManager.index(update, opGroup);</span>
+<span class="add">+     mt.put(update, opGroup);</span>
+<span class="ctx">  }</span></code></pre>
+<p class="caption"><code>ColumnFamilyStore.apply</code>, simplified toy patch: the index update now precedes the memtable write.</p>
+
+<figure class="diagram">
+  <div class="flow">
+    <div class="box"><span class="name">Client</span>PUT k1=v2</div>
+    <div class="arrow">k1=v2, ts=17</div>
+    <div class="box"><span class="name">Coordinator</span>pending: {k1→17}</div>
+    <div class="arrow">Write(k1,v2,17)</div>
+    <div class="box"><span class="name">Replica A</span>k1=v1@12<br>k2=v9@15</div>
+  </div>
+  <figcaption>Step 1–2: the coordinator assigns timestamp 17 and forwards to replica A.</figcaption>
+</figure>
+</section>
+
+<section id="quiz" class="noannot">
+<h2>Quiz</h2>
+<div class="quiz-q" data-answer="2">
+  <div class="stem">1. {{question}}</div>
+  <button data-fb="{{why wrong}}">{{option A}}</button>
+  <button data-fb="{{why wrong}}">{{option B}}</button>
+  <button data-fb="{{why right}}">{{option C}}</button>
+  <button data-fb="{{why wrong}}">{{option D}}</button>
+  <div class="feedback"></div>
+</div>
+</section>
+
+</article>
+
+<!-- ===== Annotation + TOC chrome. Keep as is. ===== -->
+<button id="pe-toggle" class="pe-ui" aria-expanded="false" aria-controls="pe-panel" aria-label="Contents and notes" title="Contents and notes (press t)">☰</button>
+<button id="pe-night" class="pe-ui" title="Night mode (press n)"></button>
+<aside id="pe-panel" class="pe-ui" aria-label="Contents and notes">
+  <div class="pe-tabs">
+    <button data-tab="toc" class="on">Contents</button>
+    <button data-tab="notes">Notes <span id="pe-count"></span></button>
+  </div>
+  <nav id="pe-toc" class="pe-tab on"></nav>
+  <div id="pe-notes" class="pe-tab">
+    <div id="pe-list"></div>
+    <div class="pe-actions"><button id="pe-copy">Copy as Markdown</button><button id="pe-clear">Clear all</button></div>
+  </div>
+</aside>
+<div id="pe-bar" class="pe-ui"><button data-act="hl">Highlight</button><button data-act="cm">Comment</button></div>
+<div id="pe-pop" class="pe-ui">
+  <blockquote id="pe-q"></blockquote>
+  <textarea id="pe-text" rows="4" placeholder="Comment (Ctrl/Cmd+Enter saves, Esc closes)"></textarea>
+  <div class="pe-row"><button id="pe-save">Save</button><button id="pe-close">Close</button><button id="pe-del">Delete</button></div>
+</div>
+
+<script>
+/* Night mode toggle. The choice is shared by every page, not stored per file. */
+(function () {
+  var b = document.getElementById('pe-night'), h = document.documentElement;
+  function label() { b.textContent = h.classList.contains('night') ? '\u2600 Day' : '\u263E Night'; }
+  function flip() {
+    h.classList.toggle('night');
+    try { localStorage.setItem('pe-theme', h.classList.contains('night') ? 'night' : 'day'); } catch (e) {}
+    label();
+  }
+  b.addEventListener('click', flip);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('textarea, input')) flip();
+  });
+  label();
+})();
+</script>
+
+<script>
+/* Quiz */
+document.querySelectorAll('.quiz-q').forEach(function (q) {
+  var answer = parseInt(q.dataset.answer, 10);
+  var buttons = Array.from(q.querySelectorAll('button'));
+  var fb = q.querySelector('.feedback');
+  buttons.forEach(function (b, i) {
+    b.addEventListener('click', function () {
+      buttons.forEach(function (x, j) {
+        x.disabled = true;
+        if (j === answer) x.classList.add('correct');
+        else if (j === i) x.classList.add('incorrect');
+      });
+      fb.textContent = (i === answer ? '✔ Correct. ' : '✘ Not quite. ') + b.dataset.fb;
+      fb.classList.add('show');
+    });
+  });
+});
+</script>
+
+<script>
+/* Reading line. The caret under the pointer, widened to one character, gives the line's box. */
+(function () {
+  var band = document.createElement('div'), x = -1, y = -1, queued = false;
+  band.id = 'pe-line';
+  document.body.appendChild(band);
+
+  function charRange(px, py) {
+    var r = null;
+    if (document.caretPositionFromPoint) {
+      var p = document.caretPositionFromPoint(px, py);
+      if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); }
+    } else if (document.caretRangeFromPoint) {
+      r = document.caretRangeFromPoint(px, py);
+    }
+    if (!r || r.startContainer.nodeType !== 3) return null;
+    var n = r.startContainer, o = r.startOffset;
+    if (o < n.length) r.setEnd(n, o + 1);
+    else if (o > 0) r.setStart(n, o - 1);
+    else return null;
+    return r;
+  }
+
+  function update() {
+    queued = false;
+    if (x < 0) { band.style.display = 'none'; return; }
+    var hit = document.elementFromPoint(x, y);
+    var r = hit && !hit.closest('.pe-ui') ? charRange(x, y) : null;
+    var box = null, rects = r ? r.getClientRects() : [];
+    for (var i = 0; i < rects.length; i++) {
+      // The caret snaps to the nearest text; keep it only if the pointer is on that line.
+      if (y >= rects[i].top - 2 && y <= rects[i].bottom + 2) { box = rects[i]; break; }
+    }
+    if (!box) { band.style.display = 'none'; return; }
+    var lh = parseFloat(getComputedStyle(r.startContainer.parentElement).lineHeight);
+    if (!(lh > box.height)) lh = box.height;
+    band.style.top = (box.top + box.height / 2 - lh / 2) + 'px';
+    band.style.height = lh + 'px';
+    band.style.display = 'block';
+  }
+
+  function schedule() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+
+  document.addEventListener('mousemove', function (e) { x = e.clientX; y = e.clientY; schedule(); }, { passive: true });
+  // Scrolling moves the text under a still pointer, so recompute.
+  document.addEventListener('scroll', schedule, { passive: true, capture: true });
+  addEventListener('resize', schedule);
+  document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) { x = -1; schedule(); } });
+})();
+</script>
+
+<script>
+/* TOC drawer + user highlights/comments. Notes persist in localStorage, keyed by file path.
+   A note anchors by character offsets in the article text, with quote+context as fallback. */
+(function () {
+  'use strict';
+  var root = document.querySelector('article');
+  var KEY = 'pe-annot:' + location.pathname, UIKEY = KEY + ':ui';
+  var $ = function (s) { return document.querySelector(s); };
+  var panel = $('#pe-panel'), toggle = $('#pe-toggle'), bar = $('#pe-bar'), pop = $('#pe-pop'), ta = $('#pe-text');
+  var notes = [], pending = null, activeId = null, tab = 'toc';
+
+  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { notes = []; }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(notes.map(function (n) {
+        return { id: n.id, start: n.start, end: n.end, quote: n.quote, pre: n.pre, post: n.post, comment: n.comment, t: n.t };
+      })));
+    } catch (e) {}
+  }
+
+  /* ---- text index: every annotatable text node with its offset in the joined text ---- */
+  function index() {
+    var list = [], pos = 0, n;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {
+      var p = t.parentElement;
+      return p && !p.closest('.noannot,script,style') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    while ((n = w.nextNode())) { list.push({ node: n, start: pos }); pos += n.nodeValue.length; }
+    return { list: list, text: list.map(function (x) { return x.node.nodeValue; }).join('') };
+  }
+  function offsetOf(c, o, idx) {
+    var r = document.createRange(); r.setStart(c, o); r.collapse(true);
+    for (var i = 0; i < idx.list.length; i++) {
+      var t = idx.list[i].node;
+      if (t === c) return idx.list[i].start + o;
+      if (r.comparePoint(t, 0) >= 0) return idx.list[i].start;
+    }
+    return idx.text.length;
+  }
+  function locate(n, text) {
+    if (text.substr(n.start, n.quote.length) === n.quote) return n.start;
+    var best = -1, score = -1, i = -1;
+    while ((i = text.indexOf(n.quote, i + 1)) !== -1) {
+      var s = (text.slice(Math.max(0, i - n.pre.length), i) === n.pre ? 1 : 0) +
+              (text.substr(i + n.quote.length, n.post.length) === n.post ? 1 : 0);
+      if (s > score) { score = s; best = i; }
+    }
+    return best;
+  }
+  function fromSelection() {
+    var s = getSelection();
+    if (!s.rangeCount || s.isCollapsed) return null;
+    return fromRange(s.getRangeAt(0));
+  }
+  function fromRange(r) {
+    var el = r.commonAncestorContainer;
+    el = el.nodeType === 1 ? el : el.parentElement;
+    if (!el || !root.contains(el) || el.closest('.noannot')) return null;
+    var idx = index();
+    var a = offsetOf(r.startContainer, r.startOffset, idx), b = offsetOf(r.endContainer, r.endOffset, idx);
+    var q = idx.text.slice(a, b);
+    a += q.length - q.replace(/^\s+/, '').length;
+    q = idx.text.slice(a, b); b = a + q.replace(/\s+$/, '').length;
+    if (b <= a) return null;
+    return { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), start: a, end: b,
+             quote: idx.text.slice(a, b), pre: idx.text.slice(Math.max(0, a - 30), a), post: idx.text.slice(b, b + 30),
+             comment: '', t: Date.now() };
+  }
+
+  /* ---- rendering: wrap each note's text-node slices in <mark> ---- */
+  function clearMarks() {
+    root.querySelectorAll('mark.pe-mark').forEach(function (m) {
+      var p = m.parentNode;
+      while (m.firstChild) p.insertBefore(m.firstChild, m);
+      p.removeChild(m); p.normalize();
+    });
+  }
+  function render() {
+    clearMarks();
+    var text = index().text, k = 0;
+    notes.forEach(function (n) {
+      n._pos = locate(n, text);
+      if (n._pos >= 0 && n._pos !== n.start) { n.start = n._pos; n.end = n._pos + n.quote.length; }
+    });
+    notes.filter(function (n) { return n._pos >= 0; })
+         .sort(function (a, b) { return a._pos - b._pos; })
+         .forEach(function (n) {
+      var s = n._pos, e = s + n.quote.length, last = null;
+      index().list.forEach(function (x) {
+        var a = Math.max(s, x.start) - x.start, b = Math.min(e, x.start + x.node.nodeValue.length) - x.start;
+        if (b <= a || !x.node.nodeValue.slice(a, b).trim()) return;   // skip whitespace between table/list elements
+        var r = document.createRange(); r.setStart(x.node, a); r.setEnd(x.node, b);
+        var m = document.createElement('mark');
+        m.className = 'pe-mark' + (n.comment ? ' has-note' : ''); m.dataset.id = n.id;
+        if (n.comment) m.title = n.comment;
+        r.surroundContents(m); last = m;
+      });
+      if (n.comment && last) last.dataset.n = ++k;
+    });
+    renderList();
+  }
+
+  /* ---- selection bar ---- */
+  function hideBar() { bar.style.display = 'none'; pending = null; }
+  function showBar() {
+    var n = fromSelection();
+    if (!n) return hideBar();
+    pending = n;
+    var rc = getSelection().getRangeAt(0).getBoundingClientRect();
+    bar.style.display = 'flex';
+    var w = bar.offsetWidth;
+    bar.style.left = Math.max(8, Math.min(innerWidth - w - 8, rc.left + rc.width / 2 - w / 2)) + 'px';
+    bar.style.top = Math.max(8, rc.top - bar.offsetHeight - 8) + 'px';
+  }
+  var selTimer;
+  document.addEventListener('selectionchange', function () { clearTimeout(selTimer); selTimer = setTimeout(showBar, 280); });
+  document.addEventListener('mouseup', function (e) { if (!e.target.closest('.pe-ui')) setTimeout(showBar, 0); });
+  bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !pending) return;
+    var n = pending; notes.push(n); persist();
+    getSelection().removeAllRanges(); hideBar(); render();
+    if (b.dataset.act === 'cm') openPop(n.id);
+  });
+
+  /* ---- click on the reading line: highlight the text line under the pointer ---- */
+  function caretAt(px, py) {
+    if (document.caretPositionFromPoint) {
+      var p = document.caretPositionFromPoint(px, py);
+      return p && { node: p.offsetNode, offset: p.offset };
+    }
+    var r = document.caretRangeFromPoint && document.caretRangeFromPoint(px, py);
+    return r && { node: r.startContainer, offset: r.startOffset };
+  }
+  // The line runs from the caret at the block's left edge to the caret at its right edge, at the pointer's height.
+  function lineRange(px, py) {
+    var c = caretAt(px, py);
+    if (!c || c.node.nodeType !== 3 || !root.contains(c.node)) return null;
+    var block = c.node.parentElement;
+    while (block !== root && getComputedStyle(block).display === 'inline') block = block.parentElement;
+    var box = block.getBoundingClientRect();
+    var a = caretAt(box.left + 1, py), b = caretAt(box.right - 1, py);
+    if (!a || !b || !block.contains(a.node) || !block.contains(b.node)) return null;
+    var r = document.createRange();
+    r.setStart(a.node, a.offset); r.setEnd(b.node, b.offset);
+    if (r.collapsed) return null;
+    // The caret snaps to the nearest text; keep the line only if the pointer is on it.
+    var rects = r.getClientRects();
+    for (var i = 0; i < rects.length; i++) if (py >= rects[i].top - 2 && py <= rects[i].bottom + 2) return r;
+    return null;
+  }
+  var down = null, lineTimer;
+  document.addEventListener('mousedown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  root.addEventListener('click', function (e) {
+    clearTimeout(lineTimer);
+    if (e.detail !== 1 || !down || Math.abs(e.clientX - down.x) > 3 || Math.abs(e.clientY - down.y) > 3) return;
+    if (!getSelection().isCollapsed || e.target.closest('a, button, input, label, textarea, .noannot')) return;
+    var m = e.target.closest('mark.pe-mark');
+    if (m && find(m.dataset.id).comment) return;   // a comment opens its popover instead
+    var px = e.clientX, py = e.clientY;
+    // Wait out a double-click, which selects a word instead.
+    lineTimer = setTimeout(function () {
+      var r = lineRange(px, py), n = r && fromRange(r);
+      if (!n) return;
+      // A line that already has highlights loses them; comments stay.
+      var hit = notes.filter(function (x) { return x._pos >= 0 && !x.comment && x.start < n.end && x.end > n.start; });
+      if (hit.length) notes = notes.filter(function (x) { return hit.indexOf(x) < 0; });
+      else notes.push(n);
+      persist(); render();
+    }, 250);
+  });
+
+  /* ---- comment popover ---- */
+  function find(id) { return notes.filter(function (n) { return n.id === id; })[0]; }
+  function markOf(id) { return root.querySelector('mark[data-id="' + id + '"]'); }
+  function openPop(id) {
+    var n = find(id), m = markOf(id); if (!n || !m) return;
+    closePop(true); activeId = id;
+    $('#pe-q').textContent = n.quote; ta.value = n.comment;
+    pop.style.display = 'block';
+    var rc = m.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth;
+    var top = rc.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, rc.top - h - 8);
+    pop.style.top = top + 'px';
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, rc.left)) + 'px';
+    ta.focus();
+  }
+  function closePop(save) {
+    if (!activeId) return;
+    var n = find(activeId);
+    if (save && n && n.comment !== ta.value.trim()) { n.comment = ta.value.trim(); persist(); render(); }
+    activeId = null; pop.style.display = 'none';
+  }
+  function removeNote(id) { notes = notes.filter(function (n) { return n.id !== id; }); persist(); render(); }
+  $('#pe-save').addEventListener('click', function () { closePop(true); });
+  $('#pe-close').addEventListener('click', function () { closePop(true); });
+  $('#pe-del').addEventListener('click', function () { var id = activeId; activeId = null; pop.style.display = 'none'; removeNote(id); });
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) closePop(true); });
+  root.addEventListener('click', function (e) {
+    var m = e.target.closest('mark.pe-mark');
+    if (m && getSelection().isCollapsed && find(m.dataset.id).comment) openPop(m.dataset.id);
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (activeId && !e.target.closest('#pe-pop') && !e.target.closest('mark.pe-mark')) closePop(true);
+  });
+
+  /* ---- notes list + export ---- */
+  function flash(id) {
+    var m = markOf(id); if (!m) return;
+    m.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    m.classList.add('pe-flash'); setTimeout(function () { m.classList.remove('pe-flash'); }, 1400);
+  }
+  function renderList() {
+    var box = $('#pe-list'); box.textContent = '';
+    $('#pe-count').textContent = notes.length ? '(' + notes.length + ')' : '';
+    if (!notes.length) { box.innerHTML = '<p class="pe-empty">Select text to highlight it or add a comment.</p>'; return; }
+    notes.slice().sort(function (a, b) { return a.start - b.start; }).forEach(function (n) {
+      var d = document.createElement('div'); d.className = 'pe-item' + (n._pos < 0 ? ' lost' : '');
+      var q = document.createElement('q'); q.textContent = n.quote.length > 140 ? n.quote.slice(0, 140) + '…' : n.quote; d.appendChild(q);
+      if (n.comment) { var c = document.createElement('span'); c.className = 'c'; c.textContent = n.comment; d.appendChild(c); }
+      var x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Delete';
+      x.addEventListener('click', function (e) { e.stopPropagation(); removeNote(n.id); });
+      d.appendChild(x);
+      d.addEventListener('click', function () { if (n._pos >= 0) { flash(n.id); if (innerWidth <= 760) setPanel(false); } });
+      box.appendChild(d);
+    });
+  }
+  function markdown() {
+    var hs = Array.from(root.querySelectorAll('h2,h3'));
+    var out = ['# Notes: ' + document.title, ''];
+    notes.slice().sort(function (a, b) { return a.start - b.start; }).forEach(function (n) {
+      var m = markOf(n.id), sec = '';
+      if (m) hs.forEach(function (h) { if (h.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) sec = h.textContent; });
+      out.push('**' + (sec || 'Document') + '**', '', '> ' + n.quote.replace(/\n+/g, ' '), '', n.comment || '_(highlight)_', '');
+    });
+    return out.join('\n');
+  }
+  $('#pe-copy').addEventListener('click', function () {
+    var b = this, s = markdown();
+    function done() { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy as Markdown'; }, 1200); }
+    if (navigator.clipboard) navigator.clipboard.writeText(s).then(done, fallback); else fallback();
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(t);
+    }
+  });
+  $('#pe-clear').addEventListener('click', function () {
+    if (notes.length && confirm('Delete all ' + notes.length + ' highlights and comments?')) { notes = []; persist(); render(); }
+  });
+
+  /* ---- drawer + TOC ---- */
+  function setPanel(open) {
+    panel.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open);
+    try { localStorage.setItem(UIKEY, JSON.stringify({ open: open, tab: tab })); } catch (e) {}
+  }
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('.pe-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    $('#pe-toc').classList.toggle('on', t === 'toc'); $('#pe-notes').classList.toggle('on', t === 'notes');
+  }
+  toggle.addEventListener('click', function () { setPanel(!panel.classList.contains('open')); });
+  document.addEventListener('mousedown', function (e) {
+    if (panel.classList.contains('open') && !panel.contains(e.target) && !toggle.contains(e.target)) setPanel(false);
+  });
+  document.querySelectorAll('.pe-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setTab(b.dataset.tab); setPanel(true); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var popOpen = pop.style.display === 'block', barOpen = bar.style.display === 'flex';
+      closePop(true); hideBar();
+      if (!popOpen && !barOpen) setPanel(false);
+      return;
+    }
+    if (e.key === 't' && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))
+      setPanel(!panel.classList.contains('open'));
+  });
+
+  var heads = [];
+  (function buildToc() {
+    var toc = $('#pe-toc'), n = 0;
+    root.querySelectorAll('h2,h3').forEach(function (h) {
+      var target = h.closest('section[id]') || h;
+      if (!target.id) target.id = 'h-' + (++n);
+      var a = document.createElement('a'); a.href = '#' + target.id; a.className = h.tagName.toLowerCase();
+      a.textContent = h.textContent;
+      a.addEventListener('click', function () { if (innerWidth <= 760) setPanel(false); });
+      toc.appendChild(a); heads.push({ h: h, a: a });
+    });
+  })();
+  var ticking = false;
+  function spy() {
+    ticking = false; var cur = null;
+    heads.forEach(function (x) { if (x.h.getBoundingClientRect().top < 140) cur = x; });
+    heads.forEach(function (x) { x.a.classList.toggle('cur', x === cur); });
+  }
+  addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+
+  try { var ui = JSON.parse(localStorage.getItem(UIKEY) || '{}'); if (ui.tab) setTab(ui.tab); if (ui.open && innerWidth > 760) setPanel(true); } catch (e) {}
+  render(); spy();
+})();
+</script>
+<script>
+/* Revision gutter. Hidden until r or the button; then each block with data-rev="N" gets a hairline far left, labelled rN, newest darkest. */
+(function () {
+  var art = document.querySelector('article');
+  var blocks = Array.prototype.slice.call(art.querySelectorAll('[data-rev]'));
+  if (!blocks.length) return;
+  var revs = blocks.map(function (b) { return parseInt(b.dataset.rev, 10) || 1; });
+  var lo = Math.min.apply(null, revs), hi = Math.max.apply(null, revs);
+  var marks = blocks.map(function (b, i) {
+    var m = document.createElement('div');
+    m.className = 'pe-rev noannot';
+    m.textContent = 'r' + revs[i];
+    m.style.opacity = hi === lo ? .5 : .25 + .75 * (revs[i] - lo) / (hi - lo);
+    art.appendChild(m);
+    return m;
+  });
+  function place() {
+    var top = art.getBoundingClientRect().top;
+    blocks.forEach(function (b, i) {
+      var r = b.getBoundingClientRect();
+      marks[i].style.top = (r.top - top) + 'px';
+      marks[i].style.height = r.height + 'px';
+    });
+  }
+  var b = document.createElement('button'), h = document.documentElement;
+  b.id = 'pe-revs'; b.className = 'pe-ui'; b.title = 'Revisions (press r)';
+  function label() { b.textContent = (h.classList.contains('pe-revs') ? 'Hide' : 'Show') + ' r' + lo + '\u2013r' + hi; }
+  function flip() { h.classList.toggle('pe-revs'); label(); place(); }
+  b.addEventListener('click', flip);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('textarea, input')) flip();
+  });
+  document.body.appendChild(b);
+  label();
+  place();
+  window.addEventListener('load', place);
+  if (window.ResizeObserver) new ResizeObserver(place).observe(art);
+  else window.addEventListener('resize', place);
+})();
+</script>
+</body>
+</html>
